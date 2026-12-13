@@ -1,0 +1,192 @@
+# The semantic model: the ONLY vocabulary the agent (and the MCP server, and the API) can
+# use to ask the warehouse anything. A question becomes a semantic query
+#   {metrics, dimensions, filters, grain, time_range, compare}
+# which app/semantic/compiler.py validates against this file and compiles to SQL.
+# Nobody, including the language model, writes SQL. Every metric is defined once, here,
+# so "net revenue" means the same thing on the CFO's dashboard and the growth lead's.
+#
+# Add a metric or a dimension here and every user's agent can use it at once.
+# See docs/semantic-layer.md for the field reference.
+
+# Facts: the tables metrics are computed from, and how to join the dimensions to them.
+# Expressions use table aliases. A join is only added to the SQL when something uses it.
+facts:
+  sales:
+    description: Order lines of delivered orders (returned orders never count).
+    table: fact_order_lines
+    alias: line
+    time_column: ord.order_date
+    where: ord.status = 'delivered'
+    joins:
+      ord: { table: fact_orders, condition: ord.order_id = line.order_id }
+      cust: { table: dim_customer, condition: cust.customer_id = ord.customer_id }
+      chan: { table: dim_channel, condition: chan.channel_id = cust.acquisition_channel_id }
+      prod: { table: dim_product, condition: prod.product_id = line.product_id }
+  marketing:
+    description: Marketing spend per day per acquisition channel.
+    table: fact_marketing_spend
+    alias: spend
+    time_column: spend.spend_date
+    joins:
+      chan: { table: dim_channel, condition: chan.channel_id = spend.channel_id }
+
+dimensions:
+  segment:
+    label: Customer segment
+    description: Who the customer is. Gen Z Students, Young Professionals, Young Parents, Health Seekers.
+    sql: { sales: cust.segment }
+  region:
+    label: Region
+    description: North, South, East or West, from the customer's city.
+    sql: { sales: cust.region }
+  state:
+    label: State
+    description: The customer's state, e.g. Maharashtra, Karnataka, Delhi.
+    sql: { sales: cust.state }
+  city:
+    label: City
+    description: The customer's city, e.g. Mumbai, Bengaluru, Kolkata.
+    sql: { sales: cust.city }
+  channel:
+    label: Acquisition channel
+    description: How the customer was first acquired. Instagram Ads, Google Search, Influencer, Referral, Organic. Marketing spend is booked against the same channels.
+    sql: { sales: chan.channel_name, marketing: chan.channel_name }
+  channel_type:
+    label: Channel type
+    description: Paid (Instagram Ads, Google Search, Influencer) or Owned (Referral, Organic).
+    sql: { sales: chan.channel_type, marketing: chan.channel_type }
+  cohort_month:
+    label: Cohort month
+    description: Month of the customer's first order, as YYYY-MM, e.g. 2026-03. For retention by cohort.
+    sql: { sales: "strftime(cust.cohort_month, '%Y-%m')" }
+  category:
+    label: Product category
+    description: Snacks, Beverages, Personal Care, Home.
+    sql: { sales: prod.category }
+  product:
+    label: Product
+    description: Product name, e.g. Masala Makhana, Cold Brew Coffee.
+    sql: { sales: prod.product_name }
+
+metrics:
+  # --- Base metrics: one aggregate over one fact ------------------------------------
+  net_revenue:
+    label: Net revenue
+    format: inr
+    fact: sales
+    type: sum
+    sql: line.net_amount
+    description: Money kept from delivered orders, after discounts, excluding returned orders. The company's headline revenue number.
+    synonyms: [revenue, sales, gmv, turnover, income]
+  gross_revenue:
+    label: Gross revenue
+    format: inr
+    fact: sales
+    type: sum
+    sql: line.gross_amount
+    description: Delivered order value at list price, before discounts.
+    synonyms: [mrp value, list value]
+  discounts:
+    label: Discounts
+    format: inr
+    fact: sales
+    type: sum
+    sql: line.discount_amount
+    description: Rupees given away as discounts on delivered orders.
+    synonyms: [discount, promo cost, coupons]
+  orders:
+    label: Orders
+    format: number
+    fact: sales
+    type: count_distinct
+    sql: ord.order_id
+    description: Number of delivered orders.
+    synonyms: [order count, transactions, purchases]
+  units:
+    label: Units sold
+    format: number
+    fact: sales
+    type: sum
+    sql: line.quantity
+    description: Items sold in delivered orders.
+    synonyms: [quantity, items, volume]
+  active_customers:
+    label: Active customers
+    format: number
+    fact: sales
+    type: count_distinct
+    sql: ord.customer_id
+    description: Distinct customers with at least one delivered order in the period.
+    synonyms: [customers, buyers, users, mau]
+  new_customers:
+    label: New customers
+    format: number
+    fact: sales
+    type: count_distinct
+    sql: CASE WHEN ord.is_first_order THEN ord.customer_id END
+    description: Customers whose first ever delivered order falls in the period.
+    synonyms: [acquisitions, new buyers, first time customers, signups]
+  repeat_orders:
+    label: Repeat orders
+    format: number
+    fact: sales
+    type: count_distinct
+    sql: CASE WHEN NOT ord.is_first_order THEN ord.order_id END
+    description: Delivered orders from customers who had ordered before.
+    synonyms: [returning orders]
+  marketing_spend:
+    label: Marketing spend
+    format: inr
+    fact: marketing
+    type: sum
+    sql: spend.spend_amount
+    description: Rupees spent on acquisition marketing. Only broken down by channel and time.
+    synonyms: [spend, ad spend, marketing cost, budget]
+
+  # --- Derived metrics: built from base metrics after aggregation -------------------
+  aov:
+    label: Average order value
+    format: inr
+    type: ratio
+    numerator: net_revenue
+    denominator: orders
+    description: Net revenue per delivered order.
+    synonyms: [average order value, basket size, ticket size]
+  repeat_rate:
+    label: Repeat rate
+    format: percent
+    type: ratio
+    numerator: repeat_orders
+    denominator: orders
+    description: Share of delivered orders that came from returning customers. Falling repeat rate means customers are not coming back.
+    synonyms: [retention, repeat purchase rate, returning customer rate, loyalty]
+  discount_rate:
+    label: Discount rate
+    format: percent
+    type: ratio
+    numerator: discounts
+    denominator: gross_revenue
+    description: Discounts as a share of gross revenue.
+    synonyms: [discount percentage, promo depth]
+  cac:
+    label: CAC
+    format: inr
+    type: ratio
+    numerator: marketing_spend
+    denominator: new_customers
+    description: Customer acquisition cost. Marketing spend per new customer. Only broken down by channel and time.
+    synonyms: [customer acquisition cost, cost per acquisition, cpa]
+  revenue_growth_pct:
+    label: Revenue growth %
+    format: percent
+    type: growth
+    of: net_revenue
+    description: Change in net revenue against the previous period. With a time grain, each period against the one before it; without one, the whole time range against the range just before it. Group by segment for segment growth.
+    synonyms: [growth, segment growth, revenue growth, growth rate]
+  customer_growth_pct:
+    label: Customer growth %
+    format: percent
+    type: growth
+    of: active_customers
+    description: Change in active customers against the previous period (same rules as revenue growth).
+    synonyms: [customer growth, user growth]

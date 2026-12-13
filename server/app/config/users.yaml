@@ -1,0 +1,38 @@
+# The demo users. In a company this comes from your identity provider (SSO groups);
+# here it is a file. Each user's `access` is row-level security: the semantic compiler
+# adds it to every query that user runs, whatever the agent asked for. The agent never
+# sees a way to change it.
+#
+#   access:
+#     region: [West]     # this user only ever sees rows where region is West
+#
+# A user whose access is limited on a dimension cannot use a fact that does not carry
+# that dimension (marketing spend has no region), because the compiler cannot prove the
+# numbers are theirs to see.
+
+users:
+  riya:
+    name: Riya Kapoor
+    role: Growth Lead
+    focus: Which customer segments are growing, and where.
+    first_request: Build me a simple dashboard on customer segment growth. That's all I care about.
+    access: {}
+  vikram:
+    name: Vikram Shah
+    role: CFO
+    focus: Revenue, unit economics and what acquisition costs.
+    first_request: I need the money view. Revenue, orders, AOV and CAC, compared with the previous period, and how revenue is trending.
+    access: {}
+  anjali:
+    name: Anjali Deshmukh
+    role: Regional Manager, West
+    focus: How her cities are doing.
+    first_request: Show me how my region is doing. Revenue by city, weekly orders, and my top products.
+    access:
+      region: [West]
+  kabir:
+    name: Kabir Menon
+    role: Marketing Lead
+    focus: Which channels bring customers who stay, and what they cost.
+    first_request: Which acquisition channels are worth it? I want CAC by channel, new customers, and whether those customers come back.
+    access: {}

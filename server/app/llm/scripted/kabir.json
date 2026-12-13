@@ -1,0 +1,43 @@
+[
+  {
+    "user": "kabir",
+    "prompts": [
+      "Which acquisition channels are worth it? I want CAC by channel, new customers, and whether those customers come back.",
+      "Which acquisition channels are worth it?"
+    ],
+    "turns": [
+      [
+        {"type": "text", "text": "Checking how repeat rate is defined, since 'do they come back' depends on it."},
+        {"type": "tool_use", "name": "describe_metric", "input": {"name": "repeat_rate"}}
+      ],
+      [
+        {"type": "tool_use", "name": "propose_dashboard", "input": {"dashboard": {
+          "title": "Channel quality",
+          "description": "What each acquisition channel costs, what it brings in, and whether those customers come back.",
+          "time_range": {"preset": "last_12_months"},
+          "widgets": [
+            {"id": "cac_by_channel", "type": "bar", "title": "CAC by channel", "query": {"metrics": ["cac"], "dimensions": ["channel"]}},
+            {"id": "new_by_channel", "type": "bar", "title": "New customers by channel", "query": {"metrics": ["new_customers"], "dimensions": ["channel"]}},
+            {"id": "repeat_trend", "type": "line", "title": "Repeat rate by channel, monthly (two years)",
+             "query": {"metrics": ["repeat_rate"], "dimensions": ["channel"], "grain": "month", "time_range": {"preset": "all_time"}},
+             "note": "Share of each channel's orders from customers who came back."},
+            {"id": "scorecard", "type": "table", "title": "Channel scorecard",
+             "query": {"metrics": ["marketing_spend", "new_customers", "cac", "repeat_rate"], "dimensions": ["channel"],
+                       "order_by": [{"field": "marketing_spend", "direction": "desc"}]}}
+          ]
+        }}}
+      ],
+      [
+        {"type": "text", "text": "Built 'Channel quality': CAC and new customers by channel, repeat rate per channel over two years, and a scorecard. The line chart is the one to look at: Instagram Ads' repeat rate keeps sliding while every other channel holds steady, and its CAC is climbing, so its customers cost more and come back less."}
+      ]
+    ]
+  },
+  {
+    "user": "kabir",
+    "prompts": ["Remove the table", "remove the table please", "drop the table"],
+    "turns": [
+      [{"type": "tool_use", "name": "patch_dashboard", "input": {"ops": [{"op": "remove_widget", "id": "scorecard"}]}}],
+      [{"type": "text", "text": "Removed the channel scorecard."}]
+    ]
+  }
+]

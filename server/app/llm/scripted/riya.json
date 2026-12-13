@@ -1,0 +1,60 @@
+[
+  {
+    "user": "riya",
+    "prompts": [
+      "Build me a simple dashboard on customer segment growth. That's all I care about.",
+      "Build me a dashboard on customer segment growth"
+    ],
+    "turns": [
+      [
+        {"type": "text", "text": "Checking how growth is defined in the semantic layer first."},
+        {"type": "tool_use", "name": "describe_metric", "input": {"name": "revenue_growth_pct"}}
+      ],
+      [
+        {"type": "tool_use", "name": "propose_dashboard", "input": {"dashboard": {
+          "title": "Segment growth",
+          "description": "How each customer segment is growing: the last 6 months against the 6 before, and the monthly trend.",
+          "time_range": {"preset": "last_12_months"},
+          "widgets": [
+            {"id": "growth_kpi", "type": "kpi", "title": "Revenue growth, last 6 months",
+             "query": {"metrics": ["revenue_growth_pct"], "time_range": {"preset": "last_6_months"}},
+             "note": "Against the 6 months before."},
+            {"id": "new_customers", "type": "kpi", "title": "New customers, last 6 months",
+             "query": {"metrics": ["new_customers"], "time_range": {"preset": "last_6_months"}, "compare": "previous_period"}},
+            {"id": "growth_by_segment", "type": "bar", "title": "Revenue growth by segment",
+             "query": {"metrics": ["revenue_growth_pct"], "dimensions": ["segment"], "time_range": {"preset": "last_6_months"}},
+             "note": "Last 6 months against the 6 before."},
+            {"id": "revenue_trend", "type": "line", "title": "Net revenue by segment",
+             "query": {"metrics": ["net_revenue"], "dimensions": ["segment"], "grain": "month"}},
+            {"id": "segment_region", "type": "table", "title": "Growth by segment and region",
+             "query": {"metrics": ["revenue_growth_pct", "net_revenue", "new_customers"], "dimensions": ["segment", "region"],
+                       "time_range": {"preset": "last_6_months"},
+                       "order_by": [{"field": "revenue_growth_pct", "direction": "desc"}], "limit": 16}}
+          ]
+        }}}
+      ],
+      [
+        {"type": "text", "text": "Built you a 5-widget 'Segment growth' dashboard and nothing else: growth and new customers up top, growth by segment, the monthly trend per segment, and a segment x region table. Young Parents is the fastest-growing segment, and the table shows where: Young Parents in the South."}
+      ]
+    ]
+  },
+  {
+    "user": "riya",
+    "prompts": ["Remove the table", "remove the table please", "drop the table"],
+    "turns": [
+      [{"type": "tool_use", "name": "patch_dashboard", "input": {"ops": [{"op": "remove_widget", "id": "segment_region"}]}}],
+      [{"type": "text", "text": "Removed the segment x region table."}]
+    ]
+  },
+  {
+    "user": "riya",
+    "prompts": ["Which segment is growing fastest in the South?", "which segment is growing fastest in south"],
+    "turns": [
+      [{"type": "tool_use", "name": "run_semantic_query", "input": {"query": {
+        "metrics": ["revenue_growth_pct", "net_revenue"], "dimensions": ["segment"],
+        "filters": [{"dimension": "region", "values": ["South"]}],
+        "time_range": {"preset": "last_6_months"}}}}],
+      [{"type": "text", "text": "Young Parents, by a distance: their net revenue in the South over the last 6 months is far ahead of the 6 months before, while the other segments there grew at a normal pace."}]
+    ]
+  }
+]

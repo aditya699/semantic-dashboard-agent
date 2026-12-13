@@ -1,0 +1,41 @@
+[project]
+name = "semantic-dashboard-agent-server"
+version = "0.1.0"
+description = "Every employee gets an AI agent on top of a governed semantic layer and builds their own dashboard in plain language."
+readme = "../README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    "fastapi>=0.115,<1",
+    "uvicorn[standard]>=0.32,<1",
+    "pydantic>=2.9,<3",
+    "pydantic-settings>=2.6,<3",
+    "anthropic>=0.70",
+    "duckdb>=1.1,<2",
+    "numpy>=1.26,<3",
+    "pyyaml>=6",
+    "mcp>=1.2,<2",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "httpx>=0.27,<1",
+    "ruff>=0.7",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["data"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003", "RUF046"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

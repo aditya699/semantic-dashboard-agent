@@ -1,0 +1,53 @@
+[
+  {
+    "user": "*",
+    "prompts": ["Make it weekly", "make it weekly please", "switch to weekly", "show it weekly"],
+    "turns": [
+      [{"type": "tool_use", "name": "patch_dashboard", "input": {"ops": [{"op": "set_grain", "grain": "week"}]}}],
+      [{"type": "text", "text": "Switched the charts over time to weekly."}]
+    ]
+  },
+  {
+    "user": "*",
+    "prompts": ["Add repeat rate", "add the repeat rate", "add repeat rate please"],
+    "turns": [
+      [{"type": "tool_use", "name": "patch_dashboard", "input": {"ops": [{"op": "add_widget", "position": 0, "widget": {
+        "id": "repeat_rate", "type": "kpi", "title": "Repeat rate",
+        "query": {"metrics": ["repeat_rate"], "compare": "previous_period"},
+        "note": "Share of orders from customers who ordered before."}}]}}],
+      [{"type": "text", "text": "Added a repeat rate tile at the front, compared with the previous period."}]
+    ]
+  },
+  {
+    "user": "*",
+    "prompts": ["Only Maharashtra", "only show maharashtra", "filter to Maharashtra", "just Maharashtra"],
+    "turns": [
+      [{"type": "tool_use", "name": "patch_dashboard", "input": {"ops": [{"op": "set_filter", "filter": {"dimension": "state", "values": ["Maharashtra"]}}]}}],
+      [{"type": "text", "text": "Filtered the dashboard to Maharashtra. Widgets whose metric is not split by state (marketing spend, CAC) say so on the card instead of silently ignoring the filter."}]
+    ]
+  },
+  {
+    "user": "*",
+    "prompts": ["Remove the filter", "show all states again", "clear the filter"],
+    "turns": [
+      [{"type": "tool_use", "name": "patch_dashboard", "input": {"ops": [{"op": "remove_filter", "dimension": "state"}]}}],
+      [{"type": "text", "text": "Removed the state filter."}]
+    ]
+  },
+  {
+    "user": "*",
+    "prompts": ["Show the last 6 months", "last 6 months", "only the last 6 months"],
+    "turns": [
+      [{"type": "tool_use", "name": "patch_dashboard", "input": {"ops": [{"op": "set_time_range", "time_range": {"preset": "last_6_months"}}]}}],
+      [{"type": "text", "text": "Every widget now covers the last 6 months."}]
+    ]
+  },
+  {
+    "user": "*",
+    "prompts": ["Add profit margin", "add profit margin by segment", "show me profit margin"],
+    "turns": [
+      [{"type": "tool_use", "name": "describe_metric", "input": {"name": "profit_margin"}}],
+      [{"type": "text", "text": "Added profit margin."}]
+    ]
+  }
+]

@@ -1,0 +1,57 @@
+[
+  {
+    "user": "vikram",
+    "prompts": [
+      "I need the money view. Revenue, orders, AOV and CAC, compared with the previous period, and how revenue is trending.",
+      "I need the money view"
+    ],
+    "turns": [
+      [
+        {"type": "tool_use", "name": "propose_dashboard", "input": {"dashboard": {
+          "title": "Money view",
+          "description": "Last 12 months against the 12 before, the two-year revenue trend, and what acquisition costs by channel.",
+          "time_range": {"preset": "last_12_months"},
+          "widgets": [
+            {"id": "revenue", "type": "kpi", "title": "Net revenue", "query": {"metrics": ["net_revenue"], "compare": "previous_period"}},
+            {"id": "orders", "type": "kpi", "title": "Orders", "query": {"metrics": ["orders"], "compare": "previous_period"}},
+            {"id": "aov", "type": "kpi", "title": "Average order value", "query": {"metrics": ["aov"], "compare": "previous_period"}},
+            {"id": "cac", "type": "kpi", "title": "CAC", "query": {"metrics": ["cac"], "compare": "previous_period"}},
+            {"id": "revenue_trend", "type": "line", "title": "Net revenue, monthly (two years)",
+             "query": {"metrics": ["net_revenue"], "grain": "month", "time_range": {"preset": "all_time"}},
+             "note": "The spikes are the two weeks before Diwali."},
+            {"id": "cac_by_channel", "type": "bar", "title": "CAC by channel", "query": {"metrics": ["cac"], "dimensions": ["channel"]}},
+            {"id": "channel_table", "type": "table", "title": "Unit economics by channel",
+             "query": {"metrics": ["marketing_spend", "new_customers", "cac", "aov"], "dimensions": ["channel"],
+                       "order_by": [{"field": "marketing_spend", "direction": "desc"}]}}
+          ]
+        }}}
+      ],
+      [
+        {"type": "text", "text": "Your money view is ready: four KPIs against the previous 12 months, two years of monthly revenue, and CAC by channel. Revenue is up on last year, and the festive season before Diwali is the biggest spike on the trend line both years."}
+      ]
+    ]
+  },
+  {
+    "user": "vikram",
+    "prompts": ["Remove the table", "remove the table please", "drop the table"],
+    "turns": [
+      [{"type": "tool_use", "name": "patch_dashboard", "input": {"ops": [{"op": "remove_widget", "id": "channel_table"}]}}],
+      [{"type": "text", "text": "Removed the unit economics table."}]
+    ]
+  },
+  {
+    "user": "vikram",
+    "prompts": ["Compare with last year instead", "compare with the same period last year"],
+    "turns": [
+      [{"type": "tool_use", "name": "patch_dashboard", "input": {"ops": [
+        {"op": "set_time_range", "time_range": {"preset": "last_90_days"}},
+        {"op": "update_widget", "id": "revenue", "query": {"metrics": ["net_revenue"], "compare": "previous_year"}},
+        {"op": "update_widget", "id": "orders", "query": {"metrics": ["orders"], "compare": "previous_year"}},
+        {"op": "update_widget", "id": "aov", "query": {"metrics": ["aov"], "compare": "previous_year"}},
+        {"op": "update_widget", "id": "cac", "query": {"metrics": ["cac"], "compare": "previous_year"}},
+        {"op": "update_widget", "id": "revenue_trend", "query": {"metrics": ["net_revenue"], "grain": "month", "time_range": {"preset": "all_time"}}}
+      ]}}],
+      [{"type": "text", "text": "The KPIs now show the last 90 days against the same 90 days a year earlier, so the festive season is compared with last year's festive season. The trend line still shows both years."}]
+    ]
+  }
+]
